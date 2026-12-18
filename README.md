@@ -6,21 +6,20 @@
 ![Gemini](https://img.shields.io/badge/Gemini-gemini--embedding--001-4285F4)
 ![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-orange)
 
-An AI engineering portfolio project that turns raw customer feedback into dense semantic vectors using Google Gemini's **`gemini-embedding-001`** model (via Gemini's **OpenAI-compatible endpoint**), projects them into 2D with **t-SNE**, and supports **concept-based semantic search** and **review similarity lookup** using cosine distance.
+A semantic search and similarity project that converts customer feedback into dense vectors using Google Gemini's **`gemini-embedding-001`** model (via Gemini's OpenAI-compatible endpoint), projects them into 2D with **t-SNE**, and retrieves relevant reviews using cosine distance.
 
 ---
 
 ## Overview
 
-Keyword search misses customer feedback that expresses the same idea in different words (e.g., searching for `"fit"` should surface reviews about sizing, silhouette, and drape even when phrasing varies). This project embeds **Women's Clothing E-Commerce reviews** (958 non-empty reviews out of 1,000 rows) into a shared vector space to uncover semantic relationships, explore rating clusters visually, and retrieve relevant customer feedback.
+Keyword search misses customer feedback that expresses the same idea in different words (for example, searching for `"fit"` should surface reviews about sizing, silhouette, and drape even when phrasing varies). This project embeds **958 non-empty Women's Clothing E-Commerce reviews** (filtered from 1,000 rows) into a shared vector space to explore rating clusters visually and retrieve semantically similar feedback.
 
-### Key AI Engineering Concepts Demonstrated
-- **Provider-portable client setup** using the `openai` SDK pointed at Gemini's official OpenAI-compatible endpoint (`https://generativelanguage.googleapis.com/v1beta/openai/`)
+### Key Concepts
+- **OpenAI-compatible Gemini endpoint** (`https://generativelanguage.googleapis.com/v1beta/openai/`) with the `openai` Python SDK
 - **Chunked batch embedding generation** (`batch_size=100`) using `gemini-embedding-001`
-- **Defensive data preparation** (filtering the 42 missing/blank reviews to avoid embedding `"nan"` or empty strings, and escaping `$` delimiters before plotting)
-- **High-dimensional vector visualization** with reproducible t-SNE projection (`perplexity=5`, `random_state=42`) colored by star rating
-- **Semantic retrieval** via cosine distance (`scipy.spatial.distance.cosine`) rather than exact keyword matching
-- **Reusable similarity search API** (`get_similar_reviews(review, top_k=3)`) with clear documentation of edge cases
+- **Data cleaning** (filtering 42 missing/blank review rows and escaping `$` delimiters before plotting)
+- **Dimensionality reduction** with reproducible t-SNE projection (`perplexity=5`, `random_state=42`) colored by star rating
+- **Semantic search & similarity lookup** via cosine distance (`scipy.spatial.distance.cosine`)
 
 ---
 
@@ -48,10 +47,10 @@ ecommerce-review-embeddings/
 │   └── womens_clothing_e-commerce_reviews.csv   # 1,000 customer review records
 ├── images/
 │   └── clothing.jpg                             # Project banner image
-├── review_embeddings_analysis.ipynb             # Fully commented end-to-end notebook
+├── review_embeddings_analysis.ipynb             # End-to-end analysis notebook
 ├── requirements.txt                             # Python dependencies
-├── .env.example                                 # Environment variable template (GEMINI_API_KEY)
-├── .gitignore                                   # Excludes secrets, caches, & unused vector DB files
+├── .env.example                                 # Environment variable template
+├── .gitignore                                   # Excludes secrets, caches, & checkpoints
 └── README.md                                    # Project documentation
 ```
 
@@ -62,7 +61,7 @@ ecommerce-review-embeddings/
 ### 1. Clone the repository & create a virtual environment
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Godspeed715/ecommerce-review-embeddings.git
 cd ecommerce-review-embeddings
 python -m venv .venv
 ```
@@ -79,7 +78,7 @@ pip install -r requirements.txt
 
 ### 3. Configure your Gemini API key
 
-Copy `.env.example` to `.env` and add your Google AI Studio Gemini API key (never commit `.env` to Git):
+Copy `.env.example` to `.env` and add your Google AI Studio Gemini API key:
 
 ```bash
 # Windows (PowerShell)
@@ -99,35 +98,15 @@ GEMINI_API_KEY=your_gemini_api_key_here
 jupyter notebook review_embeddings_analysis.ipynb
 ```
 
-Run the cells sequentially from top to bottom. Embeddings are generated in safe chunks of 100 reviews per API request.
+Run the cells sequentially from top to bottom. Embeddings are generated in chunks of 100 reviews per API request.
 
 ---
 
-## Example Output
+## Design Decisions
 
-From the original baseline run (prior to switching the endpoint to Gemini) searching for the concept **`"fit"`** using cosine distance:
-
-> `"Nice fit and flare style, not clingy at all. i got the grey color, petite large, fits perfect. will wear with tights/boots or booties. lots of color options to accessorize with."`
-
-> *Note:* Re-run the notebook with your `GEMINI_API_KEY` to generate fresh `gemini-embedding-001` vectors, outputs, and the updated rating-colored t-SNE plot.
-
----
-
-## Engineering Notes & Design Decisions
-
-- **OpenAI-compatible Gemini endpoint:** Pointing `OpenAI(api_key=..., base_url="https://generativelanguage.googleapis.com/v1beta/openai/")` lets you switch providers with a minimal client change without rewriting downstream logic.
-- **Chunked batching (`batch_size=100`):** Splits the 958 reviews into smaller batches to stay safely within per-request limits on Gemini's endpoint while avoiding 958 individual round-trips.
-- **Filtered missing review text:** The 42 empty/null rows are dropped (with `reset_index(drop=True)`) prior to embedding so the pipeline neither embeds literal `"nan"` strings nor sends invalid empty strings to the API, while keeping ratings aligned with the 958 embedded vectors.
-- **Matplotlib `$` escaping:** Review text contains price strings with `$` signs, which matplotlib treats as LaTeX math delimiters during annotation; replacing `$` with `\$` prevents rendering crashes.
-- **Readable t-SNE visualization:** Annotating all full-length review strings on a single chart creates an unreadable wall of overlapping text. The notebook colors points by `Rating` and offers an optional `NUM_SAMPLE_ANNOTATIONS` toggle for truncated spot-checks.
-- **Self-match awareness:** The sample similarity query (`"Absolutely wonderful - silky and sexy and comfortable"`) exists as row 0 in the dataset, so its #1 match has cosine distance ≈ 0.0 unless excluded.
-- **Unused starter artifacts excluded:** The original DataLab workspace included a pre-populated `chroma/` directory and a `pysqlite3` shim that were not used by the analysis code. They are excluded via `.gitignore` to keep the repo focused and reproducible.
-
----
-
-## Potential Next Steps
-
-- Persist generated embeddings (e.g., `.npy`, Parquet, or ChromaDB) to avoid re-embedding on every run
-- Replace the Python loop over `scipy.spatial.distance.cosine` with vectorized NumPy matrix multiplication or an ANN index (FAISS / ChromaDB / pgvector)
-- Add an `exclude_index` parameter to `get_similar_reviews()` when recommending *other* reviews similar to an existing entry
-- Evaluate embedding-based sentiment clustering or rating prediction against the ground-truth `Rating` column
+- **OpenAI-compatible endpoint:** Pointing `OpenAI(api_key=..., base_url="https://generativelanguage.googleapis.com/v1beta/openai/")` keeps the client portable across compatible providers.
+- **Chunked batching (`batch_size=100`):** Splits the 958 reviews into smaller batches to stay within per-request limits while avoiding 958 individual round-trips.
+- **Missing text filtering:** Drops the 42 empty/null rows (with `reset_index(drop=True)`) before embedding so ratings stay aligned with the 958 vectors and blank strings are never sent to the API.
+- **Matplotlib `$` escaping:** Replaces literal `$` characters with `\$` so price strings are not parsed as LaTeX math delimiters in annotations.
+- **Rating-colored t-SNE plot:** Colors points by star rating (`1–5`) with an optional `NUM_SAMPLE_ANNOTATIONS` toggle for truncated spot-checks instead of overlapping full-text labels.
+- **Self-match behavior:** The sample query (`"Absolutely wonderful - silky and sexy and comfortable"`) exists as row 0 in the dataset, so its top match has cosine distance ≈ 0.0.

@@ -15,10 +15,6 @@ __pycache__/
 # Jupyter checkpoints
 .ipynb_checkpoints/
 
-# Local vector stores / generated artifacts (re-generated locally if needed)
-chroma/
-*.npy
-
 # OS & editor files
 .DS_Store
 Thumbs.db
