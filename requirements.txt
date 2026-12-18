@@ -1,4 +1,4 @@
-# Core OpenAI & environment loading
+# OpenAI-compatible SDK (used with Gemini's OpenAI-compatible endpoint) & env loader
 openai>=1.30.0
 python-dotenv>=1.0.0
 
