@@ -42,7 +42,7 @@ File: [`data/womens_clothing_e-commerce_reviews.csv`](data/womens_clothing_e-com
 ## Repository Structure
 
 ```text
-ecommerce-review-embeddings/
+Womens-Ecommerce-Review/
 ├── data/
 │   └── womens_clothing_e-commerce_reviews.csv   # 1,000 customer review records
 ├── images/
@@ -61,8 +61,8 @@ ecommerce-review-embeddings/
 ### 1. Clone the repository & create a virtual environment
 
 ```bash
-git clone https://github.com/Godspeed715/ecommerce-review-embeddings.git
-cd ecommerce-review-embeddings
+git clone https://github.com/Godspeed715/Womens-Ecommerce-Review.git
+cd Womens-Ecommerce-Review
 python -m venv .venv
 ```
 
